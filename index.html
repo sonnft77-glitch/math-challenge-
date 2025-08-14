@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Math Challenge</title>
+<style>
+  :root{
+    --bg1:#0f1020; --bg2:#1b1c3a; --acc:#7cf5ff; --acc2:#ff7ecb; --ok:#33d17a; --bad:#ff5c5c; --txt:#e7e9ea; --muted:#aeb3b7;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,Inter,Ubuntu,'Noto Sans',sans-serif; color:var(--txt);
+    background: radial-gradient(1200px 800px at 10% 10%, #222347, transparent 60%),
+                radial-gradient(900px 700px at 90% 10%, #2a0f32, transparent 60%),
+                radial-gradient(1000px 900px at 50% 120%, #0b2a33, transparent 60%), linear-gradient(120deg,var(--bg1),var(--bg2));
+    overflow:hidden;
+  }
+  /* Floating particles */
+  .stars{position:fixed; inset:0; pointer-events:none; opacity:.35; background:
+      radial-gradient(2px 2px at 10% 20%, #ffffff88, transparent 60%),
+      radial-gradient(2px 2px at 30% 80%, #ffffff88, transparent 60%),
+      radial-gradient(1.5px 1.5px at 60% 30%, #ffffff66, transparent 60%),
+      radial-gradient(1.5px 1.5px at 80% 60%, #ffffff66, transparent 60%),
+      radial-gradient(2px 2px at 20% 50%, #ffffff88, transparent 60%),
+      radial-gradient(1.5px 1.5px at 70% 10%, #ffffff66, transparent 60%),
+      radial-gradient(2px 2px at 90% 90%, #ffffff88, transparent 60%);
+    animation: drift 40s linear infinite;
+  }
+  @keyframes drift{0%{transform:translateY(0)}100%{transform:translateY(-80px)}}
+
+  .wrap{
+    height:100%; width:100%; display:grid; place-items:center; padding:16px;
+  }
+
+  .card{
+    width:min(900px, 96vw); min-height:480px; background: #0e1322cc; backdrop-filter: blur(8px);
+    border:1px solid #2a3152; border-radius:24px; box-shadow: 0 10px 40px #0009;
+    overflow:hidden; display:flex; flex-direction:column;
+  }
+
+  .header{
+    display:flex; align-items:center; gap:10px; padding:14px 16px; background:#0a0f1d99; border-bottom:1px solid #232a49;
+  }
+  .brand{font-weight:800; letter-spacing:.4px}
+  .flex{display:flex; align-items:center; gap:12px}
+  .spacer{flex:1}
+  .pill{
+    display:inline-flex; align-items:center; gap:8px; padding:8px 12px; border-radius:999px; background:#141a2f; border:1px solid #262e53; color:var(--muted);
+    font-size:14px; line-height:1;
+  }
+  .btn{
+    appearance:none; border:1px solid #2a3152; background:#121735; color:var(--txt);
+    padding:10px 14px; border-radius:14px; cursor:pointer; font-weight:600; transition:.15s transform,.15s background,.15s opacity;
+    box-shadow: inset 0 0 0 1px #0003, 0 6px 14px #0005;
+  }
+  .btn:hover{transform:translateY(-1px)}
+  .btn:active{transform:translateY(0)}
+  .btn.primary{background:linear-gradient(180deg,#1f2757,#16204b); border-color:#3a4383}
+  .btn.success{background:#0e2d23; border-color:#1b6b53}
+  .btn.warn{background:#3a1320; border-color:#8a2c42}
+  .btn.ghost{background:transparent}
+  .btn[disabled]{opacity:.5; pointer-events:none}
+
+  .content{flex:1; padding:16px; display:grid; place-items:center; position:relative}
+  .scene{width:100%; display:none}
+  .scene.active{display:block}
+
+  /* Menu */
+  .menu{
+    display:grid; gap:16px; width:min(680px, 92vw); margin:0 auto; text-align:center;
+  }
+  .title{font-size:clamp(28px, 3.6vw, 42px); font-weight:900; line-height:1.1}
+  .subtitle{color:var(--muted); margin-top:6px}
+  .modes{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:18px}
+  .mode{padding:16px; border-radius:16px; border:1px dashed #3b4270; background:#0f143099}
+  .mode h3{margin:0 0 8px; font-size:18px}
+  .kv{display:flex; justify-content:center; gap:10px; color:var(--muted); font-size:13px}
+
+  .highs{margin-top:8px; font-size:14px; color:var(--muted)}
+  .control-row{display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-top:8px}
+
+  /* HUD */
+  .hud{display:flex; gap:10px; flex-wrap:wrap; width:100%; justify-content:center; margin-bottom:12px}
+  .hud .pill{background:#0f1534}
+
+  .timerbar{
+    width:min(760px, 95%); height:12px; border-radius:999px; background:#0b0f24; border:1px solid #26305e; overflow:hidden; margin:10px auto 0;
+  }
+  .timerfill{height:100%; width:100%; background:linear-gradient(90deg, var(--ok), #f7d154, var(--bad)); transform-origin:left; transform:scaleX(1); transition:transform .1s linear}
+
+  /* Question */
+  .quiz{
+    display:grid; gap:16px; width:min(760px, 96%); margin:0 auto; text-align:center;
+  }
+  .question{
+    font-size:clamp(28px, 5vw, 56px); font-weight:800; letter-spacing:1px; padding:10px 12px; border-radius:18px;
+    background:#0c123099; border:1px solid #28306b; box-shadow:inset 0 0 0 1px #0006;
+  }
+  .answer-row{display:flex; gap:10px; justify-content:center; flex-wrap:wrap}
+  .input{
+    width:220px; max-width:60vw; padding:12px 14px; font-size:20px; border-radius:12px; border:1px solid #2a3152; background:#0e1330; color:var(--txt); text-align:center;
+  }
+  .msg{min-height:22px; font-weight:700}
+  .msg.ok{color:var(--ok)} .msg.bad{color:var(--bad)}
+
+  /* Game Over */
+  .over{display:grid; gap:10px; width:min(620px, 92%); text-align:center}
+  .over .big{font-size:clamp(26px, 3.8vw, 40px); font-weight:900}
+  .over .score{font-size:clamp(22px, 3vw, 32px); font-weight:800}
+
+  /* Mobile tweaks */
+  @media (max-width:560px){
+    .modes{grid-template-columns:1fr}
+    .answer-row{flex-direction:column; align-items:center}
+    .input{width:100%; max-width:100%}
+  }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+<div class="wrap">
+  <div class="card">
+    <div class="header">
+      <div class="brand">🧮 <span style="color:var(--acc)">Math</span> Challenge</div>
+      <div class="spacer"></div>
+      <div class="pill"><span id="musicState">🔈</span> Musik</div>
+      <button id="toggleMusic" class="btn ghost">On/Off</button>
+      <div class="pill">📊 High Score: <b id="hsGlobal">0</b></div>
+    </div>
+
+    <div class="content">
+      <!-- MENU -->
+      <section id="menu" class="scene menu active">
+        <div class="title">Asah Otakmu! Siap Tantangan Matematika?</div>
+        <div class="subtitle">Pilih tingkat kesulitan, kumpulkan poin, dan pecahkan rekor!</div>
+
+        <div class="modes">
+          <div class="mode">
+            <h3>Easy</h3>
+            <div class="kv">➕➖ | Angka 1–20 | 10 detik/soal</div>
+            <div class="highs">High Score: <b id="hsEasy">0</b></div>
+            <button class="btn success" data-mode="easy">Main Easy</button>
+          </div>
+          <div class="mode">
+            <h3>Medium</h3>
+            <div class="kv">➕➖✖️➗ | Angka 1–50 | 7 detik/soal</div>
+            <div class="highs">High Score: <b id="hsMedium">0</b></div>
+            <button class="btn primary" data-mode="medium">Main Medium</button>
+          </div>
+          <div class="mode">
+            <h3>Hard</h3>
+            <div class="kv">➕➖✖️➗ | Angka 1–100 | 5 detik/soal</div>
+            <div class="highs">High Score: <b id="hsHard">0</b></div>
+            <button class="btn warn" data-mode="hard">Main Hard</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <button id="howto" class="btn">Cara Main</button>
+          <button id="resetHS" class="btn warn">Reset High Score</button>
+        </div>
+        <p class="subtitle" id="howtoText" style="display:none;max-width:720px;margin:8px auto 0">
+          Jawab secepatnya! Benar = +10 poin. Salah/timeout = -5 poin & -1 nyawa. Kamu punya 3 nyawa.
+          Tekan <b>Pause</b> untuk jeda. Musik & suara bisa dimatikan. Rekor tersimpan otomatis.
+        </p>
+      </section>
+
+      <!-- GAME -->
+      <section id="game" class="scene">
+        <div class="hud">
+          <div class="pill">🧩 Mode: <b id="hudMode">Easy</b></div>
+          <div class="pill">⭐ Skor: <b id="hudScore">0</b></div>
+          <div class="pill">❤️ Nyawa: <b id="hudLives">3</b></div>
+          <div class="pill">⏱️ Sisa: <b id="hudTime">10.0s</b></div>
+          <button id="pauseBtn" class="btn">⏸️ Pause</button>
+          <button id="quitBtn" class="btn warn">Keluar</button>
+        </div>
+
+        <div class="timerbar"><div id="timerFill" class="timerfill"></div></div>
+
+        <div class="quiz">
+          <div id="question" class="question">3 + 4 = ?</div>
+          <div class="answer-row">
+            <input id="answer" class="input" inputmode="numeric" autocomplete="off" placeholder="Ketik jawaban..." />
+            <button id="submit" class="btn success">Jawab</button>
+            <button id="skip" class="btn">Lewati (-5)</button>
+          </div>
+          <div id="msg" class="msg"></div>
+        </div>
+      </section>
+
+      <!-- PAUSED OVERLAY -->
+      <section id="paused" class="scene over">
+        <div class="big">⏸️ Game Dijeda</div>
+        <div class="subtitle">Ambil napas sebentar. Siap lanjut?</div>
+        <div class="control-row" style="justify-content:center">
+          <button id="resumeBtn" class="btn success">Lanjut</button>
+          <button id="restartBtn" class="btn">Ulangi</button>
+          <button id="toMenuFromPause" class="btn warn">Keluar</button>
+        </div>
+      </section>
+
+      <!-- GAME OVER -->
+      <section id="gameover" class="scene over">
+        <div class="big">💥 Game Over!</div>
+        <div class="score">Skor Akhir: <span id="finalScore">0</span></div>
+        <div class="subtitle">High Score (<span id="finalMode">Easy</span>): <b id="finalHS">0</b></div>
+        <div class="control-row" style="justify-content:center">
+          <button id="playAgain" class="btn success">Main Lagi</button>
+          <button id="backMenu" class="btn">Menu</button>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ------------------ Audio (WebAudio) ------------------
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  const audio = new AudioCtx();
+  let musicEnabled = true, sfxEnabled = true;
+  let musicGain = audio.createGain(); musicGain.gain.value = 0.07; musicGain.connect(audio.destination);
+  let sfxGain = audio.createGain(); sfxGain.gain.value = 0.25; sfxGain.connect(audio.destination);
+
+  const resumeAudio = () => { if (audio.state !== 'running') audio.resume(); };
+
+  function beep(freq=660, dur=0.12, type='sine', vol=1){
+    if(!sfxEnabled) return;
+    const t = audio.currentTime;
+    const o = audio.createOscillator();
+    const g = audio.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.value = 0; g.connect(sfxGain);
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(0.18*vol, t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); o.start(t); o.stop(t+dur+0.02);
+  }
+
+  // Simple background arpeggio loop
+  let musicInterval = null;
+  function startMusic(){
+    if(!musicEnabled || musicInterval) return;
+    const scale = [261.63, 329.63, 392.00, 523.25]; // C major arpeggio
+    musicInterval = setInterval(()=>{
+      const base = Date.now()%2===0 ? 0 : 1;
+      for(let i=0;i<4;i++){
+        const o = audio.createOscillator();
+        const g = audio.createGain();
+        o.type='triangle'; o.frequency.value = scale[(i+base)%scale.length];
+        g.gain.value=0; g.connect(musicGain);
+        const t = audio.currentTime + i*0.18;
+        g.gain.setValueAtTime(0, t);
+        g.gain.linearRampToValueAtTime(0.06, t+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t+0.16);
+        o.connect(g); o.start(t); o.stop(t+0.18);
+      }
+    }, 1200);
+  }
+  function stopMusic(){ if(musicInterval){ clearInterval(musicInterval); musicInterval=null; } }
+
+  // ------------------ State ------------------
+  const qs = s => document.querySelector(s);
+  const qsa = s => Array.from(document.querySelectorAll(s));
+  const scenes = { menu: qs('#menu'), game: qs('#game'), paused: qs('#paused'), over: qs('#gameover') };
+
+  let mode = 'easy';
+  let timerLimit = 10;
+  let score = 0;
+  let lives = 3;
+  let currentAnswer = 0;
+  let running = false;
+  let paused = false;
+  let timeLeft = 10;
+  let timerId = null; // setInterval id
+
+  const els = {
+    hsGlobal: qs('#hsGlobal'),
+    hsEasy: qs('#hsEasy'),
+    hsMedium: qs('#hsMedium'),
+    hsHard: qs('#hsHard'),
+    hudMode: qs('#hudMode'),
+    hudScore: qs('#hudScore'),
+    hudLives: qs('#hudLives'),
+    hudTime: qs('#hudTime'),
+    timerFill: qs('#timerFill'),
+    question: qs('#question'),
+    answer: qs('#answer'),
+    msg: qs('#msg'),
+    finalScore: qs('#finalScore'),
+    finalMode: qs('#finalMode'),
+    finalHS: qs('#finalHS'),
+    musicState: qs('#musicState'),
+  };
+
+  // ------------------ Storage (High Scores) ------------------
+  const getHS = (m) => +localStorage.getItem('mc_hs_'+m) || 0;
+  const setHS = (m, val) => localStorage.setItem('mc_hs_'+m, String(val));
+  const updateHSWidgets = () => {
+    els.hsEasy.textContent = getHS('easy');
+    els.hsMedium.textContent = getHS('medium');
+    els.hsHard.textContent = getHS('hard');
+    els.hsGlobal.textContent = Math.max(getHS('easy'), getHS('medium'), getHS('hard'));
+  };
+  updateHSWidgets();
+
+  // ------------------ UI helpers ------------------
+  function show(scene){
+    Object.values(scenes).forEach(el=>el.classList.remove('active'));
+    scenes[scene].classList.add('active');
+  }
+  function setMsg(text, type=''){
+    els.msg.textContent = text || '';
+    els.msg.className = 'msg ' + (type||'');
+  }
+  function updateHUD(){
+    els.hudMode.textContent = cap(mode);
+    els.hudScore.textContent = score;
+    els.hudLives.textContent = '❤️'.repeat(lives) || '0';
+    els.hudTime.textContent = timeLeft.toFixed(1)+'s';
+    // progress percentage
+    const pct = Math.max(0, timeLeft / timerLimit);
+    els.timerFill.style.transform = `scaleX(${pct})`;
+  }
+  const cap = s => s[0].toUpperCase()+s.slice(1);
+
+  // ------------------ Question Generator ------------------
+  function rand(min, max){ return Math.floor(Math.random()*(max-min+1))+min; }
+  function newQuestion(){
+    let ops = ['+','-'];
+    let aMax = 20;
+    if(mode==='medium'){ ops = ['+','-','×','÷']; aMax=50; }
+    if(mode==='hard'){ ops = ['+','-','×','÷']; aMax=100; }
+    let op = ops[rand(0, ops.length-1)];
+    let a,b,display,answer;
+
+    if(op === '+'){ a=rand(1,aMax); b=rand(1,aMax); answer=a+b; display=`${a} + ${b} = ?`; }
+    else if(op === '-'){
+      a=rand(1,aMax); b=rand(1,aMax);
+      if(a<b){ [a,b]=[b,a]; }
+      answer=a-b; display=`${a} - ${b} = ?`;
+    }
+    else if(op === '×'){
+      const mulMax = (mode==='medium') ? 12 : 15;
+      a=rand(2,mulMax); b=rand(2,mulMax); answer=a*b; display=`${a} × ${b} = ?`;
+    }
+    else { // division: ensure integer result
+      const divMax = (mode==='medium') ? 12 : 15;
+      b=rand(2,divMax);
+      answer=rand(2,divMax);
+      a=b*answer;
+      display=`${a} ÷ ${b} = ?`;
+    }
+
+    currentAnswer = answer;
+    els.question.textContent = display;
+    setMsg('');
+    // reset & start timer
+    timerLimit = (mode==='easy') ? 10 : (mode==='medium' ? 7 : 5);
+    timeLeft = timerLimit;
+    updateHUD();
+    restartTimer();
+    // subtle spawn sound
+    beep(440, .06, 'sine', .7);
+  }
+
+  // ------------------ Timer ------------------
+  function restartTimer(){
+    if(timerId) clearInterval(timerId);
+    const start = performance.now();
+    const startLeft = timeLeft;
+    timerId = setInterval(()=>{
+      if(!running || paused){ return; }
+      const elapsed = (performance.now()-start)/1000;
+      timeLeft = Math.max(0, startLeft - elapsed);
+      updateHUD();
+      if(timeLeft<=0){
+        clearInterval(timerId);
+        handleWrong('Waktu habis!');
+      }
+    }, 80);
+  }
+
+  // ------------------ Game Flow ------------------
+  function start(modeSel){
+    mode = modeSel;
+    score = 0;
+    lives = 3;
+    running = true; paused=false;
+    show('game');
+    updateHUD();
+    newQuestion();
+    resumeAudio(); startMusic();
+    els.answer.value=''; els.answer.focus();
+  }
+
+  function pauseGame(){
+    if(!running || paused) return;
+    paused = true;
+    show('paused');
+    stopMusic();
+  }
+  function resumeGame(){
+    if(!running || !paused) return;
+    paused = false;
+    show('game');
+    resumeAudio(); startMusic();
+    restartTimer();
+    els.answer.focus();
+  }
+
+  function endGame(){
+    running = false; paused=false;
+    stopMusic();
+    // Update HS
+    const mKey = mode;
+    const hs = getHS(mKey);
+    if(score > hs){ setHS(mKey, score); }
+    updateHSWidgets();
+    els.finalScore.textContent = score;
+    els.finalMode.textContent = cap(mode);
+    els.finalHS.textContent = getHS(mKey);
+    show('gameover');
+    beep(120, .25, 'sawtooth', 1); setTimeout(()=>beep(90, .35, 'sawtooth', .9), 150);
+  }
+
+  function handleCorrect(){
+    score += 10;
+    setMsg('Benar! +10 ⭐', 'ok');
+    beep(880, .09, 'square', .9);
+    setTimeout(()=>{ if(running && !paused) newQuestion(); }, 220);
+    updateHUD();
+  }
+  function handleWrong(reason='Salah!'){
+    score = Math.max(0, score - 5);
+    lives -= 1;
+    setMsg(`${reason} -5 & -1 ❤️`, 'bad');
+    beep(260, .12, 'sawtooth', .9);
+    updateHUD();
+    if(lives <= 0){ endGame(); }
+    else { setTimeout(()=>{ if(running && !paused) newQuestion(); }, 300); }
+  }
+
+  // ------------------ Events ------------------
+  // Mode buttons
+  qsa('[data-mode]').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      start(btn.dataset.mode);
+    });
+  });
+
+  // How-to toggle
+  qs('#howto').addEventListener('click', ()=>{
+    const t = qs('#howtoText'); t.style.display = (t.style.display==='none' || !t.style.display) ? 'block':'none';
+  });
+
+  // Reset high score
+  qs('#resetHS').addEventListener('click', ()=>{
+    if(confirm('Yakin reset semua high score?')) {
+      ['easy','medium','hard'].forEach(k=>localStorage.removeItem('mc_hs_'+k));
+      updateHSWidgets();
+      beep(200,.1,'sine',.7);
+    }
+  });
+
+  // Submit answer
+  function submitAnswer(){
+    if(!running || paused) return;
+    const val = parseFloat(els.answer.value.replace(',','.'));
+    if(Number.isNaN(val)){ setMsg('Masukkan angka ya!'); beep(180,.08,'sine',.7); return; }
+    if(Math.abs(val - currentAnswer) < 1e-6) handleCorrect();
+    else handleWrong('Jawaban salah!');
+    els.answer.value='';
+  }
+  qs('#submit').addEventListener('click', submitAnswer);
+  els.answer.addEventListener('keydown', (e)=>{
+    if(e.key==='Enter') submitAnswer();
+  });
+
+  // Skip
+  qs('#skip').addEventListener('click', ()=>{
+    if(!running || paused) return;
+    handleWrong('Lewati');
+  });
+
+  // Pause/Resume/Quit
+  qs('#pauseBtn').addEventListener('click', ()=>{ resumeAudio(); pauseGame(); });
+  qs('#resumeBtn').addEventListener('click', resumeGame);
+  qs('#restartBtn').addEventListener('click', ()=>{ start(mode); });
+  qs('#toMenuFromPause').addEventListener('click', ()=>{ running=false; stopMusic(); show('menu'); updateHSWidgets(); });
+
+  // Quit during game
+  qs('#quitBtn').addEventListener('click', ()=>{
+    if(confirm('Keluar dari permainan? Progres hilang.')){
+      running=false; stopMusic(); show('menu'); updateHSWidgets();
+    }
+  });
+
+  // Game Over actions
+  qs('#playAgain').addEventListener('click', ()=> start(mode));
+  qs('#backMenu').addEventListener('click', ()=>{ show('menu'); updateHSWidgets(); });
+
+  // Music toggle
+  function updateMusicIcon(){ els.musicState.textContent = musicEnabled ? '🔊' : '🔈'; }
+  updateMusicIcon();
+  qs('#toggleMusic').addEventListener('click', ()=>{
+    resumeAudio();
+    musicEnabled = !musicEnabled;
+    updateMusicIcon();
+    if(musicEnabled){ startMusic(); } else { stopMusic(); }
+  });
+
+  // Auto resume audio on first interaction (mobile autoplay policy)
+  ['click','touchstart','keydown'].forEach(ev=>{
+    window.addEventListener(ev, ()=>resumeAudio(), { once:true });
+  });
+
+  // Initial
+  show('menu'); updateHSWidgets();
+})();
+</script>
+</body>
+</html>
